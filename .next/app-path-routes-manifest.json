@@ -1,0 +1,12 @@
+{
+  "/api/analytics/route": "/api/analytics",
+  "/api/products/route": "/api/products",
+  "/api/checkout/route": "/api/checkout",
+  "/api/recommendations/route": "/api/recommendations",
+  "/_not-found/page": "/_not-found",
+  "/about/page": "/about",
+  "/dashboard/page": "/dashboard",
+  "/page": "/",
+  "/product/[id]/page": "/product/[id]",
+  "/smart-basket/page": "/smart-basket"
+}

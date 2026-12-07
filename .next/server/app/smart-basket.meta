@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/smart-basket/layout,_N_T_/smart-basket/page,_N_T_/smart-basket"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/fbb6bbc4d778602a51f40f59cdf4441fe6c11f8766daf1e46fab81ecc9fefa68/$/smart-basket",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/smart-basket/page"
+    },
+    "isFallback": false
+  }
+}
