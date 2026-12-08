@@ -1,5 +1,6 @@
 "use client";
 
+import { createReceipt } from "@/lib/checkout";
 import React, { useState } from "react";
 import {
   AlertTriangle,
@@ -30,7 +31,7 @@ export function SelfCheckoutModal({ open, onClose }: SelfCheckoutModalProps) {
   } = useCart();
 
   const [method, setMethod] = useState<"UPI" | "Card">("UPI");
-  const [identifier, setIdentifier] = useState("anandhu@okaxis");
+  const [identifier, setIdentifier] = useState("shopper@okaxis");
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<CheckoutReceipt | null>(null);
@@ -49,28 +50,18 @@ export function SelfCheckoutModal({ open, onClose }: SelfCheckoutModalProps) {
     setProcessing(true);
     setError(null);
 
-    try {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((i) => ({ id: i.product.id, quantity: i.quantity })),
-          paymentMethod: method,
-          paymentIdentifier: identifier,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? "Checkout failed.");
-      } else {
-        setReceipt(data.receipt);
-        clearCart();
-      }
-    } catch {
-      setError("Network error while contacting self-checkout gateway.");
-    } finally {
-      setProcessing(false);
+    const result = createReceipt({
+      items: items.map((i) => ({ id: i.product.id, quantity: i.quantity })),
+      paymentMethod: method,
+      paymentIdentifier: identifier,
+    });
+    if ("error" in result) {
+      setError(result.error);
+    } else {
+      setReceipt(result.receipt);
+      clearCart();
     }
+    setProcessing(false);
   };
 
   const handleClose = () => {
@@ -218,7 +209,7 @@ export function SelfCheckoutModal({ open, onClose }: SelfCheckoutModalProps) {
                   type="button"
                   onClick={() => {
                     setMethod("UPI");
-                    setIdentifier("anandhu@okaxis");
+                    setIdentifier("shopper@okaxis");
                   }}
                   className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition ${
                     method === "UPI"

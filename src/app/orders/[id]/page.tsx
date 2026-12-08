@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageShell, panel, textLink } from "@/components/common/PageHeader";
-import { getOrder } from "@/services/orderService";
+import { getOrder, getOrders } from "@/services/orderService";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { formatDate } from "@/utils/formatDate";
+
+export async function generateStaticParams() {
+  const orders = await getOrders();
+  return orders.length > 0 ? orders.map(({ id }) => ({ id })) : [{ id: "none" }];
+}
 
 export default async function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const order = await getOrder((await params).id);

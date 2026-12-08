@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { asset } from "@/utils/asset";
 import { ArrowRight, ReceiptIndianRupee, ScanBarcode, Zap } from "lucide-react";
 
 // Photo: pexels.com/photo/4173326 by Gustavo Fring (Pexels license).
-const PHOTO = "/images/hero/shopper";
+const PHOTO = asset("/images/hero/shopper");
 const WIDTHS = [800, 1280, 1920, 2400];
 
 const FEATURES = [
