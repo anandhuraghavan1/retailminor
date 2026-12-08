@@ -16,9 +16,9 @@ import {
   Trash2,
   Wifi,
 } from "lucide-react";
-import { PRODUCTS } from "@/data/products";
+import { PRODUCTS } from "@/services/productService";
 import { useCart } from "@/context/CartContext";
-import { SelfCheckoutModal } from "@/components/SelfCheckoutModal";
+import { SelfCheckoutModal } from "@/components/checkout/SelfCheckoutModal";
 
 export default function SmartBasketPage() {
   const {
@@ -67,7 +67,7 @@ export default function SmartBasketPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-[1520px] px-4 py-8 sm:px-6 lg:px-8 space-y-8">
       {/* Header & ESP32 Telemetry */}
       <div className="flex flex-col justify-between gap-4 rounded-3xl bg-slate-900 p-6 text-white sm:flex-row sm:items-center sm:p-8">
         <div>

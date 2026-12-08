@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@import "./animations.css";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-forest: #174d36;
+  --color-sage: #a3c585;
+  --color-cream: #f8f9f5;
+  --color-gold: #f4b942;
+  --color-ink: #18251e;
+  --color-muted: #6b7280;
+  --color-line: #e5e7eb;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}

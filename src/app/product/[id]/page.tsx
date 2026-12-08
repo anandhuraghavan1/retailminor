@@ -13,9 +13,9 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { PRODUCTS } from "@/data/products";
+import { PRODUCTS } from "@/services/productService";
 import { useCart } from "@/context/CartContext";
-import { ProductCard } from "@/components/ProductCard";
+import { ProductCard } from "@/components/products/ProductCard";
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
@@ -51,7 +51,7 @@ export default function ProductDetailPage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-12">
+    <div className="mx-auto max-w-[1520px] px-4 py-8 sm:px-6 lg:px-8 space-y-12">
       <Link
         href="/"
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-emerald-700"

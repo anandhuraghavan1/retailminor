@@ -25,6 +25,8 @@ export interface Product {
   origin: string;
   rating: number;
   emoji: string;
+  /** Optional photo path under /public, e.g. /images/milk.jpg */
+  image?: string;
   accentBg: string;
   frequentlyBoughtWith: string[];
   tags: string[];

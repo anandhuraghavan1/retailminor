@@ -1,40 +1,36 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
-import "./globals.css";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import "@/styles/globals.css";
 import { CartProvider } from "@/context/CartContext";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
-import { CartDrawer } from "@/components/CartDrawer";
+import { BasketProvider } from "@/context/BasketContext";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { MobileNavbar } from "@/components/layout/MobileNavbar";
+import { CartDrawer } from "@/components/basket/CartDrawer";
+import { FloatingBasket } from "@/components/basket/FloatingBasket";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-});
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "RetailMiner — Smart Basket & Supermarket E-Commerce",
-  description:
-    "Smart Supermarket System with IoT Smart Shopping Basket, Intelligent Recommendations, Self-Checkout, and ML Trend Analytics.",
+  title: "RetailMiner — Shop Smarter. Skip the Queue.",
+  description: "Smart Basket with Intelligent Recommendation and Trend Analytics.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen flex flex-col">
+    <html lang="en" className={`${inter.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}>
+      <body className="flex min-h-screen flex-col">
         <CartProvider>
-          <Navbar />
-          <CartDrawer />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <BasketProvider>
+            <Navbar />
+            <CartDrawer />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <FloatingBasket />
+            <MobileNavbar />
+          </BasketProvider>
         </CartProvider>
       </body>
     </html>

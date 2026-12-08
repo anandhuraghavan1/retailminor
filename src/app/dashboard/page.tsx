@@ -15,8 +15,8 @@ import {
   CATEGORY_TREND_METRICS,
   CLV_SEGMENTS,
   DEMAND_FORECAST_SERIES,
-} from "@/data/analytics";
-import { PRODUCTS } from "@/data/products";
+} from "@/services/analyticsService";
+import { PRODUCTS } from "@/services/productService";
 
 export default function ManagerDashboardPage() {
   const [filterAlertsOnly, setFilterAlertsOnly] = useState(false);
@@ -82,7 +82,7 @@ export default function ManagerDashboardPage() {
   ].join(" ");
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-[1520px] px-4 py-8 sm:px-6 lg:px-8 space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">

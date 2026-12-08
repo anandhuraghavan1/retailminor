@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PRODUCTS } from "@/data/products";
+import { PRODUCTS } from "@/services/productService";
 import { calculateBillSummary } from "@/lib/recommendations";
 import { CartItem, CheckoutReceipt } from "@/types/retail";
 

@@ -8,11 +8,12 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { PRODUCTS, findProductByBarcode } from "@/data/products";
+import { PRODUCTS, findProductByBarcode } from "@/services/productService";
 import {
   calculateBillSummary,
   getCartRecommendations,
 } from "@/lib/recommendations";
+import { TELEMETRY } from "@/services/basketService";
 import {
   CartItem,
   Product,
@@ -46,17 +47,6 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | null>(null);
 
 const STORAGE_KEY = "retailminer_smart_basket_v1";
-
-const DEFAULT_TELEMETRY: SmartBasketTelemetry = {
-  deviceId: "RM-BSK-042",
-  firmware: "v2.4.1-esp32",
-  esp32Status: "Online",
-  batteryPercent: 87,
-  loadCellConnected: true,
-  scannerReady: true,
-  wifiRssi: -54,
-  lastHeartbeat: "Just now",
-};
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -203,7 +193,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     lastScanMessage,
     billSummary,
     recommendations,
-    telemetry: DEFAULT_TELEMETRY,
+    telemetry: TELEMETRY,
     weightMismatchGrams,
     setWeightMismatchGrams,
     measuredWeightGrams,

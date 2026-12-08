@@ -3,8 +3,8 @@ import {
   CATEGORY_TREND_METRICS,
   CLV_SEGMENTS,
   DEMAND_FORECAST_SERIES,
-} from "@/data/analytics";
-import { PRODUCTS } from "@/data/products";
+} from "@/services/analyticsService";
+import { PRODUCTS } from "@/services/productService";
 
 export async function GET() {
   const reorderAlerts = PRODUCTS.filter(

@@ -1,5 +1,5 @@
 import { Cpu, Database, LineChart, Layers, Users } from "lucide-react";
-import { TEAM_MEMBERS } from "@/data/analytics";
+import { TEAM_MEMBERS } from "@/constants/team";
 
 const ARCHITECTURE_LAYERS = [
   {
