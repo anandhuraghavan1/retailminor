@@ -1,10 +1,18 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  extractArray,
+  fetchBackend,
+  type BackendSmartBasket,
+} from "@/lib/backendApi";
 
 interface BasketContextValue {
   basketId: string | null;
-  connect: (id: string) => void;
+  sessionId: string | null;
+  availableBaskets: BackendSmartBasket[];
+  connect: (id: string, session?: string | null) => void;
+  connectByQrOrId: (codeOrDeviceId: string) => Promise<boolean>;
   disconnect: () => void;
   savedIds: string[];
   saveToList: (ids: string[], label: string) => void;
@@ -18,6 +26,8 @@ const KEY = "retailminer_basket_link_v1";
 
 export function BasketProvider({ children }: { children: React.ReactNode }) {
   const [basketId, setBasketId] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [availableBaskets, setAvailableBaskets] = useState<BackendSmartBasket[]>([]);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -26,6 +36,7 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
       if (typeof saved.basketId === "string") setBasketId(saved.basketId);
+      if (typeof saved.sessionId === "string") setSessionId(saved.sessionId);
       if (Array.isArray(saved.savedIds)) setSavedIds(saved.savedIds);
     } catch {
       // Ignore invalid stored state
@@ -34,8 +45,24 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (ready) localStorage.setItem(KEY, JSON.stringify({ basketId, savedIds }));
-  }, [ready, basketId, savedIds]);
+    fetchBackend<unknown>("/smart-baskets")
+      .then((payload) => {
+        if (!payload) return;
+        const baskets = extractArray<BackendSmartBasket>(payload, [
+          "smartBaskets",
+          "baskets",
+          "data",
+        ]);
+        setAvailableBaskets(baskets);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (ready) {
+      localStorage.setItem(KEY, JSON.stringify({ basketId, sessionId, savedIds }));
+    }
+  }, [ready, basketId, sessionId, savedIds]);
 
   useEffect(() => {
     if (!toast) return;
@@ -43,13 +70,50 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const connect = useCallback((id: string) => {
+  const connect = useCallback((id: string, session?: string | null) => {
     setBasketId(id);
+    setSessionId(session ?? null);
     setToast(`Basket ${id} connected`);
+  }, []);
+
+  const connectByQrOrId = useCallback(async (codeOrDeviceId: string) => {
+    const query = codeOrDeviceId.trim();
+    if (!query) return false;
+
+    const payload = await fetchBackend<unknown>("/smart-baskets");
+    const baskets = extractArray<BackendSmartBasket>(payload, [
+      "smartBaskets",
+      "baskets",
+      "data",
+    ]);
+
+    const matched = baskets.find(
+      (b) =>
+        b.deviceId?.toLowerCase() === query.toLowerCase() ||
+        b.qrCodePayload?.toLowerCase() === query.toLowerCase()
+    );
+
+    if (matched) {
+      const nextSession = matched.activeSessionId || matched.sessionId || null;
+      setBasketId(matched.deviceId);
+      setSessionId(nextSession);
+      setToast(
+        nextSession
+          ? `Basket ${matched.deviceId} connected (Session ${nextSession})`
+          : `Basket ${matched.deviceId} connected`
+      );
+      return true;
+    }
+
+    setBasketId(query.toUpperCase());
+    setSessionId(null);
+    setToast(`Basket ${query.toUpperCase()} connected`);
+    return true;
   }, []);
 
   const disconnect = useCallback(() => {
     setBasketId(null);
+    setSessionId(null);
     setToast("Basket disconnected");
   }, []);
 
@@ -66,7 +130,19 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <BasketContext.Provider
-      value={{ basketId, connect, disconnect, savedIds, saveToList, removeFromList, clearList, notify: setToast }}
+      value={{
+        basketId,
+        sessionId,
+        availableBaskets,
+        connect,
+        connectByQrOrId,
+        disconnect,
+        savedIds,
+        saveToList,
+        removeFromList,
+        clearList,
+        notify: setToast,
+      }}
     >
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-24 z-50 flex justify-center px-4">

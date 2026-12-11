@@ -7,6 +7,7 @@ import { ArrowRight, ListChecks, Search, ShoppingBasket, User, X } from "lucide-
 import { MAIN_NAV } from "@/constants/navigation";
 import { useBasket } from "@/context/BasketContext";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/hooks/useAuth";
 
 const iconButton = "relative flex h-11 w-11 items-center justify-center rounded-full hover:bg-cream";
 const badge = "absolute right-0.5 top-0.5 min-w-4 rounded-full bg-gold px-1 text-center text-[10px] font-bold text-ink";
@@ -16,6 +17,7 @@ export function Navbar() {
   const router = useRouter();
   const { billSummary, setDrawerOpen } = useCart();
   const { savedIds, basketId } = useBasket();
+  const { isAuthenticated, user, openAuthModal } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -52,9 +54,27 @@ export function Navbar() {
             <button type="button" onClick={() => setSearchOpen((v) => !v)} className={iconButton} aria-label="Search products">
               {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
             </button>
-            <Link href="/profile" className={`${iconButton} max-sm:hidden`} aria-label="Profile">
-              <User className="h-5 w-5" />
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                href="/profile"
+                className={`${iconButton} max-sm:hidden`}
+                aria-label={`Profile (${user?.name ?? "Signed in"})`}
+                title={`Signed in as ${user?.name ?? user?.email}`}
+              >
+                <User className="h-5 w-5" />
+                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-500" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal("login")}
+                className={`${iconButton} max-sm:hidden`}
+                aria-label="Sign in"
+                title="Sign in or create account"
+              >
+                <User className="h-5 w-5" />
+              </button>
+            )}
             <Link href="/shopping-list" className={iconButton} aria-label="Shopping list">
               <ListChecks className="h-5 w-5" />
               {savedIds.length > 0 && <span className={badge}>{savedIds.length}</span>}

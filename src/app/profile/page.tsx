@@ -1,9 +1,18 @@
+import { auth } from "@/auth";
 import { ProfileOverview } from "@/components/profile/ProfileSidebar";
 import { getOrders } from "@/services/orderService";
 
+export const dynamic = "force-dynamic";
+
 export default async function ProfilePage() {
-  const orders = await getOrders();
-  const trips = orders.map(({ id, date, total, lines }) => ({ id, date, total, emojis: lines.map((l) => l.product.emoji) }));
+  const session = await auth();
+  const orders = await getOrders(session?.user?.id || "default");
+  const trips = orders.map(({ id, date, total, lines }) => ({
+    id,
+    date,
+    total,
+    emojis: lines.map((l) => l.product.emoji),
+  }));
 
   return <ProfileOverview trips={trips} />;
 }

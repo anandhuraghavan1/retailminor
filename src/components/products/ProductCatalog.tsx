@@ -39,7 +39,7 @@ export function ProductCatalog({ products, categories, groups }: Props) {
         (filters.brand === "All" || p.brand === filters.brand) &&
         (filters.maxPrice === null || p.price <= filters.maxPrice) &&
         (!filters.inStock || p.stock > 0) &&
-        (!filters.onOffer || (p.originalPrice ?? 0) > p.price)
+        (!filters.onOffer || (p.originalPrice ?? 0) > p.price || Boolean(p.offerLabel))
     )
     .sort(SORTS[sort].compare);
 

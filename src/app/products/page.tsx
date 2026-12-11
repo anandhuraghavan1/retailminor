@@ -1,14 +1,25 @@
 import { Suspense } from "react";
 import { ProductCatalog } from "@/components/products/ProductCatalog";
 import { getCategories } from "@/services/categoryService";
-import { PRODUCT_CATEGORIES, PRODUCTS } from "@/services/productService";
+import { getProductsFromDb } from "@/lib/productsDb";
+
+export const dynamic = "force-dynamic";
 
 export default async function ProductsPage() {
-  const groups = await getCategories();
+  const [groups, products] = await Promise.all([
+    getCategories(),
+    getProductsFromDb(),
+  ]);
+
+  const categories = ["All", ...groups.map((g) => g.name)];
 
   return (
     <Suspense>
-      <ProductCatalog products={PRODUCTS} categories={PRODUCT_CATEGORIES} groups={groups} />
+      <ProductCatalog
+        products={products}
+        categories={categories}
+        groups={groups}
+      />
     </Suspense>
   );
 }

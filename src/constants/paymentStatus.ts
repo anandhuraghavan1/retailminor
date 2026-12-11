@@ -1,2 +1,0 @@
-// TODO: implement paymentStatus
-export {};

@@ -1,11 +1,15 @@
 import Link from "next/link";
+import { auth } from "@/auth";
 import { PageShell, panel } from "@/components/common/PageHeader";
 import { getOrders } from "@/services/orderService";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { formatDate } from "@/utils/formatDate";
 
+export const dynamic = "force-dynamic";
+
 export default async function PurchaseHistoryPage() {
-  const orders = await getOrders();
+  const session = await auth();
+  const orders = await getOrders(session?.user?.id || "default");
 
   return (
     <PageShell title="Purchase history" text="Your past in-store trips." narrow>

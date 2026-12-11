@@ -174,7 +174,7 @@ export function ProductDetails() {
               className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"
             >
               <ScanBarcode className="h-4 w-4" />
-              Simulate Barcode Scan
+              Open Smart Basket
             </Link>
           </div>
         </div>

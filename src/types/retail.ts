@@ -8,15 +8,19 @@ export type ProductCategory =
 
 export interface Product {
   id: string;
+  sku?: string;
   name: string;
   barcode: string;
   category: ProductCategory;
+  subcategory?: string;
   price: number;
   originalPrice?: number;
   offerLabel?: string;
   unit: string;
   weightGrams: number;
+  weightToleranceGrams?: number;
   stock: number;
+  reservedStock?: number;
   reorderThreshold: number;
   forecastDailyDemand: number;
   aisle: string;

@@ -91,8 +91,8 @@ export function CartDrawer() {
                     Your Smart Basket is empty
                   </p>
                   <p className="mt-1 max-w-xs text-xs text-slate-500">
-                    Add groceries from the storefront or launch the Smart Basket
-                    scanner to simulate real-time barcode scans.
+                    Add items from the storefront or open your Smart Basket to
+                    scan barcodes as you shop.
                   </p>
                   <Link
                     href="/smart-basket"

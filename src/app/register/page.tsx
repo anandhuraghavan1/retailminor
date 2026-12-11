@@ -1,16 +1,20 @@
-import Link from "next/link";
-import { DemoForm } from "@/components/common/DemoForm";
-import { PageShell, textLink } from "@/components/common/PageHeader";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { AuthFormPanel } from "@/components/auth/AuthModal";
+import { panel } from "@/components/common/PageHeader";
 
 export default function RegisterPage() {
+  const router = useRouter();
+
   return (
-    <PageShell title="Create account" text="Keep your lists and receipts together." narrow>
-      <DemoForm
-        submit="Create account"
-        notice="Accounts are not available yet, so no account was created."
-        fields={[{ name: "name", label: "Name" }, { name: "email", label: "Email", type: "email" }, { name: "password", label: "Password", type: "password" }]}
-      />
-      <p className="mt-6 text-sm">Already registered? <Link href="/login" className={textLink}>Sign in</Link></p>
-    </PageShell>
+    <div className="mx-auto flex max-w-md items-center px-4 py-12">
+      <div className={`${panel} w-full p-6 shadow-sm sm:p-8`}>
+        <AuthFormPanel
+          initialMode="register"
+          onSuccess={() => router.push("/profile")}
+        />
+      </div>
+    </div>
   );
 }

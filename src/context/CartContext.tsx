@@ -8,12 +8,17 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { PRODUCTS, findProductByBarcode } from "@/services/productService";
+import {
+  fetchBackend,
+  mapBackendProduct,
+  type BackendSession,
+} from "@/lib/backendApi";
 import {
   calculateBillSummary,
   getCartRecommendations,
 } from "@/lib/recommendations";
 import { TELEMETRY } from "@/services/basketService";
+import { useBasket } from "@/context/BasketContext";
 import {
   CartItem,
   Product,
@@ -23,6 +28,7 @@ import {
 
 interface CartContextValue {
   items: CartItem[];
+  catalog: Product[];
   isDrawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;
   addItem: (
@@ -42,6 +48,8 @@ interface CartContextValue {
   setWeightMismatchGrams: (grams: number) => void;
   measuredWeightGrams: number;
   isWeightVerified: boolean;
+  verificationStatus: string;
+  sessionStatus: string | null;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -49,20 +57,48 @@ const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "retailminer_smart_basket_v1";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { sessionId } = useBasket();
+  const [catalog, setCatalog] = useState<Product[]>([]);
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   const [lastScanMessage, setLastScanMessage] = useState<string | null>(null);
   const [weightMismatchGrams, setWeightMismatchGrams] = useState(0);
+  const [recommendations, setRecommendations] = useState<RecommendationResult[]>([]);
+  const [sessionState, setSessionState] = useState<{
+    expectedTotalWeight: number;
+    actualMeasuredWeight: number;
+    verificationStatus: string;
+    sessionStatus: string;
+  } | null>(null);
 
+  // Load live catalog from /api/products (backed by http://localhost:5000/api/products)
   useEffect(() => {
+    fetch("/api/products")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.products)) {
+          setCatalog(data.products);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Restore local cart items once catalog is available
+  useEffect(() => {
+    if (hydrated || catalog.length === 0) return;
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved) as { id: string; quantity: number; scannedAt: string; source: "web" | "smart-basket-scanner" }[];
+        const parsed = JSON.parse(saved) as {
+          id: string;
+          quantity: number;
+          scannedAt: string;
+          source: "web" | "smart-basket-scanner";
+        }[];
         const restored: CartItem[] = [];
         for (const entry of parsed) {
-          const prod = PRODUCTS.find((p) => p.id === entry.id);
+          const prod = catalog.find((p) => p.id === entry.id);
           if (prod && entry.quantity > 0) {
             restored.push({
               product: prod,
@@ -72,14 +108,67 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             });
           }
         }
-        setItems(restored);
+        if (restored.length > 0) setItems(restored);
       }
     } catch {
       // Ignore invalid local storage state
     } finally {
       setHydrated(true);
     }
-  }, []);
+  }, [catalog, hydrated]);
+
+  // Poll active Smart Basket session from GET http://localhost:5000/api/sessions/:sessionId
+  useEffect(() => {
+    if (!sessionId) {
+      setSessionState(null);
+      return;
+    }
+
+    let active = true;
+    const syncSession = async () => {
+      const payload = await fetchBackend<{ session?: BackendSession } | BackendSession>(
+        `/sessions/${encodeURIComponent(sessionId)}`
+      );
+      if (!active || !payload) return;
+      const session =
+        "session" in payload && payload.session
+          ? payload.session
+          : (payload as BackendSession);
+
+      setSessionState({
+        expectedTotalWeight: Number(session.expectedTotalWeight ?? 0),
+        actualMeasuredWeight: Number(session.actualMeasuredWeight ?? 0),
+        verificationStatus: session.verificationStatus ?? "Pending",
+        sessionStatus: session.sessionStatus ?? "Active",
+      });
+
+      if (Array.isArray(session.items)) {
+        const syncedItems: CartItem[] = [];
+        for (const entry of session.items) {
+          const itemId = String(entry.productId || entry.id || "");
+          const prod =
+            (entry.product ? mapBackendProduct(entry.product) : null) ||
+            catalog.find((p) => p.id === itemId || p.barcode === entry.barcode);
+          if (prod && entry.quantity > 0) {
+            syncedItems.push({
+              product: prod,
+              quantity: entry.quantity,
+              scannedAt: new Date().toISOString(),
+              source: "smart-basket-scanner",
+            });
+          }
+        }
+        setItems(syncedItems);
+      }
+    };
+
+    syncSession();
+    const timer = setInterval(syncSession, 4000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [sessionId, catalog]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -95,6 +184,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage quota errors
     }
   }, [items, hydrated]);
+
+  // Fetch recommendations from /api/recommendations
+  useEffect(() => {
+    fetch("/api/recommendations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: items.map((i) => ({ id: i.product.id, quantity: i.quantity })),
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.recommendations)) {
+          setRecommendations(data.recommendations);
+        } else {
+          setRecommendations(getCartRecommendations(items, 4));
+        }
+      })
+      .catch(() => {
+        setRecommendations(getCartRecommendations(items, 4));
+      });
+  }, [items]);
 
   const addItem = useCallback(
     (
@@ -131,7 +242,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const scanBarcode = useCallback(
     (code: string) => {
-      const matched = findProductByBarcode(code);
+      const trimmed = code.trim();
+      const matched = catalog.find(
+        (p) =>
+          p.barcode === trimmed ||
+          p.id.toLowerCase() === trimmed.toLowerCase()
+      );
       if (!matched) {
         const msg = `Barcode "${code}" not found in store catalog.`;
         setLastScanMessage(msg);
@@ -144,7 +260,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         product: matched,
       };
     },
-    [addItem]
+    [addItem, catalog]
   );
 
   const updateQuantity = useCallback((productId: string, quantity: number) => {
@@ -169,20 +285,32 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setLastScanMessage(null);
   }, []);
 
-  const billSummary = useMemo(() => calculateBillSummary(items), [items]);
-  const recommendations = useMemo(
-    () => getCartRecommendations(items, 4),
-    [items]
-  );
+  const billSummary = useMemo(() => {
+    const base = calculateBillSummary(items);
+    if (sessionState) {
+      return {
+        ...base,
+        expectedWeightGrams: sessionState.expectedTotalWeight,
+      };
+    }
+    return base;
+  }, [items, sessionState]);
 
-  const measuredWeightGrams = Math.max(
-    0,
-    billSummary.expectedWeightGrams + weightMismatchGrams
-  );
-  const isWeightVerified = Math.abs(weightMismatchGrams) <= 25;
+  const measuredWeightGrams = sessionState
+    ? sessionState.actualMeasuredWeight
+    : Math.max(0, billSummary.expectedWeightGrams + weightMismatchGrams);
+
+  const verificationStatus = sessionState
+    ? sessionState.verificationStatus
+    : Math.abs(weightMismatchGrams) <= 25
+    ? "Verified"
+    : "Mismatch";
+
+  const isWeightVerified = verificationStatus === "Verified";
 
   const value: CartContextValue = {
     items,
+    catalog,
     isDrawerOpen,
     setDrawerOpen,
     addItem,
@@ -198,6 +326,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setWeightMismatchGrams,
     measuredWeightGrams,
     isWeightVerified,
+    verificationStatus,
+    sessionStatus: sessionState?.sessionStatus ?? null,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

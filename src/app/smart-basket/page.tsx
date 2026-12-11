@@ -16,13 +16,13 @@ import {
   Trash2,
   Wifi,
 } from "lucide-react";
-import { PRODUCTS } from "@/services/productService";
 import { useCart } from "@/context/CartContext";
 import { SelfCheckoutModal } from "@/components/checkout/SelfCheckoutModal";
 
 export default function SmartBasketPage() {
   const {
     items,
+    catalog,
     scanBarcode,
     addItem,
     updateQuantity,
@@ -39,8 +39,8 @@ export default function SmartBasketPage() {
 
   const [barcodeInput, setBarcodeInput] = useState("");
   const [scanLog, setScanLog] = useState<string[]>([
-    "ESP32-S3 booted · HX711 Load Cell calibrated (0.0g tare)",
-    "GM65 Barcode Scanner UART ready · Connected to RetailMiner Node API",
+    "Smart basket weight sensor calibrated (0.0g tare)",
+    "Barcode scanner ready · Connected to RetailMiner",
   ]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
@@ -73,14 +73,14 @@ export default function SmartBasketPage() {
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
             <Radio className="h-3.5 w-3.5 animate-pulse-soft" />
-            Live IoT Smart Basket Terminal
+            Smart Basket Terminal
           </div>
           <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Smart Shopping Basket Display
+            Smart Shopping Basket
           </h1>
           <p className="mt-1 text-sm text-slate-300">
-            Simulates the ESP32 microcontroller + barcode scanner + HX711 weight
-            sensor + instant UPI/Card self-payment module.
+            Scan items as you shop, verify basket weight, and complete
+            UPI/Card self-checkout.
           </p>
         </div>
 
@@ -115,7 +115,7 @@ export default function SmartBasketPage() {
           <div className="rounded-xl bg-white/10 p-3">
             <p className="flex items-center gap-1.5 text-slate-300">
               <Scale className="h-3.5 w-3.5 text-emerald-300" />
-              HX711 Sensor
+              Weight Sensor
             </p>
             <p className="mt-1 font-bold text-emerald-300">
               {telemetry.loadCellConnected ? "Calibrated" : "Offline"}
@@ -137,7 +137,7 @@ export default function SmartBasketPage() {
                 </h2>
               </div>
               <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700">
-                UART · 9600 baud
+                Live Scanner
               </span>
             </div>
 
@@ -146,7 +146,7 @@ export default function SmartBasketPage() {
                 type="text"
                 value={barcodeInput}
                 onChange={(e) => setBarcodeInput(e.target.value)}
-                placeholder="Scan or enter EAN-13 barcode or SKU (e.g. 8901432001014 or rm-101)"
+                placeholder="Scan or enter product barcode or SKU"
                 className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-xs text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               />
               <button
@@ -159,10 +159,10 @@ export default function SmartBasketPage() {
 
             <div>
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Tap any shelf product to simulate barcode scan:
+                Quick-add from store catalog:
               </p>
               <div className="flex flex-wrap gap-2">
-                {PRODUCTS.slice(0, 8).map((p) => (
+                {catalog.slice(0, 8).map((p) => (
                   <button
                     key={p.id}
                     type="button"
@@ -197,12 +197,12 @@ export default function SmartBasketPage() {
                 )}
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    Load-Cell Weight Verification (Anti-Shrinkage Guard)
+                    Basket Weight Verification
                   </h3>
                   <p className="text-xs text-slate-600">
                     Expected:{" "}
                     <strong>{billSummary.expectedWeightGrams}g</strong> ·
-                    Measured Sensor: <strong>{measuredWeightGrams}g</strong>
+                    Measured: <strong>{measuredWeightGrams}g</strong>
                   </p>
                 </div>
               </div>
@@ -218,14 +218,14 @@ export default function SmartBasketPage() {
                   }}
                   className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                 >
-                  Simulate Unscanned Item
+                  Check Weight Alert
                 </button>
                 {!isWeightVerified && (
                   <button
                     type="button"
                     onClick={() => {
                       setWeightMismatchGrams(0);
-                      appendLog("HX711 Load Cell re-verified and matched.");
+                      appendLog("Basket weight verified and matched.");
                     }}
                     className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
                   >

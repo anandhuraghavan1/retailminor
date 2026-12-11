@@ -1,5 +1,6 @@
 "use client";
 
+import { BACKEND_API_URL, type BackendTransaction } from "@/lib/backendApi";
 import { createReceipt } from "@/lib/checkout";
 import React, { useState } from "react";
 import {
@@ -12,6 +13,7 @@ import {
   Smartphone,
   X,
 } from "lucide-react";
+import { useBasket } from "@/context/BasketContext";
 import { useCart } from "@/context/CartContext";
 import { CheckoutReceipt } from "@/types/retail";
 
@@ -21,11 +23,13 @@ interface SelfCheckoutModalProps {
 }
 
 export function SelfCheckoutModal({ open, onClose }: SelfCheckoutModalProps) {
+  const { sessionId, disconnect } = useBasket();
   const {
     items,
     billSummary,
     clearCart,
     isWeightVerified,
+    verificationStatus,
     measuredWeightGrams,
     setWeightMismatchGrams,
   } = useCart();
@@ -40,15 +44,71 @@ export function SelfCheckoutModal({ open, onClose }: SelfCheckoutModalProps) {
 
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isWeightVerified) {
+    if (verificationStatus !== "Verified" || !isWeightVerified) {
       setError(
-        "Load-cell weight mismatch detected. Please re-verify basket items before payment."
+        `Checkout blocked: verificationStatus is "${verificationStatus}". Please re-verify basket weight before payment.`
       );
       return;
     }
 
     setProcessing(true);
     setError(null);
+
+    if (sessionId) {
+      try {
+        const res = await fetch(
+          `${BACKEND_API_URL}/sessions/${encodeURIComponent(sessionId)}/checkout`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paymentMethod: method }),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data?.error || data?.message || "Session checkout failed.");
+          setProcessing(false);
+          return;
+        }
+
+        const tx: BackendTransaction = data.transaction ?? data;
+        const receiptObj: CheckoutReceipt = {
+          receiptId: tx.receiptId || tx.transactionId || tx.id || tx._id || `RM-INV-${Date.now()}`,
+          gatePassToken: tx.gatePassToken || `EXIT-${sessionId.slice(-6).toUpperCase()}`,
+          timestamp: tx.timestamp || tx.createdAt || new Date().toISOString(),
+          paymentMethod: tx.paymentMethod || method,
+          upiOrCardMasked: tx.upiOrCardMasked || identifier,
+          items: (tx.items ?? items.map((i) => ({
+            id: i.product.id,
+            name: i.product.name,
+            quantity: i.quantity,
+            unitPrice: i.product.price,
+            lineTotal: i.product.price * i.quantity,
+          }))).map((line) => ({
+            id: String(line.id || line.productId || ""),
+            name: line.name,
+            quantity: line.quantity,
+            unitPrice: Number(line.unitPrice ?? line.price ?? 0),
+            lineTotal: Number(line.lineTotal ?? (line.unitPrice ?? line.price ?? 0) * line.quantity),
+          })),
+          subtotal: Number(tx.subtotal ?? billSummary.subtotal),
+          bundleSavings: Number(tx.bundleSavings ?? billSummary.totalSavings),
+          gstAmount: Number(tx.gstAmount ?? billSummary.gstAmount),
+          grandTotal: Number(tx.grandTotal ?? tx.totalAmount ?? billSummary.grandTotal),
+          verifiedWeightGrams: Number(tx.verifiedWeightGrams ?? measuredWeightGrams),
+        };
+
+        setReceipt(receiptObj);
+        clearCart();
+        disconnect();
+        setProcessing(false);
+        return;
+      } catch {
+        setError("Could not reach Smart Basket checkout service.");
+        setProcessing(false);
+        return;
+      }
+    }
 
     const result = createReceipt({
       items: items.map((i) => ({ id: i.product.id, quantity: i.quantity })),

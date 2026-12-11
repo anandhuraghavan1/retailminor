@@ -36,8 +36,7 @@ export function HeroSection() {
 
         <div className="flex flex-col justify-between gap-8 px-5 pt-9 text-cream sm:px-10 lg:px-10 lg:pt-14 xl:px-14 xl:pt-20">
           <div className="animate-rise">
-            <p className="text-xs font-semibold tracking-[0.18em] text-sage">A BETTER WAY TO SHOP</p>
-            <h1 className="mt-5 text-[2.5rem] font-extrabold leading-[1.06] tracking-[-0.03em] sm:text-5xl lg:text-[2.75rem] xl:text-[3.25rem]">
+            <h1 className="text-[2.5rem] font-extrabold leading-[1.06] tracking-[-0.03em] sm:text-5xl lg:text-[2.75rem] xl:text-[3.25rem]">
               Your everyday shopping, <br className="hidden xl:block" />
               made smarter.
             </h1>

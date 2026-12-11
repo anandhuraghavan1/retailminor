@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "@/styles/globals.css";
+import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { BasketProvider } from "@/context/BasketContext";
 import { Navbar } from "@/components/layout/Navbar";
@@ -22,16 +23,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${inter.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}>
       <body className="flex min-h-screen flex-col">
-        <CartProvider>
+        <AuthProvider>
           <BasketProvider>
-            <Navbar />
-            <CartDrawer />
-            <main className="flex-1">{children}</main>
-            <Footer />
-            <FloatingBasket />
-            <MobileNavbar />
+            <CartProvider>
+              <Navbar />
+              <CartDrawer />
+              <main className="flex-1">{children}</main>
+              <Footer />
+              <FloatingBasket />
+              <MobileNavbar />
+            </CartProvider>
           </BasketProvider>
-        </CartProvider>
+        </AuthProvider>
       </body>
     </html>
   );

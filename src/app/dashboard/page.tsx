@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   BarChart3,
@@ -19,12 +19,57 @@ import {
 import { PRODUCTS } from "@/services/productService";
 
 export default function ManagerDashboardPage() {
+  const [products, setProducts] = useState(PRODUCTS);
+  const [forecastSeries, setForecastSeries] = useState(DEMAND_FORECAST_SERIES);
+  const [categoryTrends, setCategoryTrends] = useState(CATEGORY_TREND_METRICS);
+  const [clvSegments, setClvSegments] = useState(CLV_SEGMENTS);
   const [filterAlertsOnly, setFilterAlertsOnly] = useState(false);
   const [reorderedIds, setReorderedIds] = useState<string[]>([]);
   const [sentPromos, setSentPromos] = useState<string[]>([]);
 
+  useEffect(() => {
+    fetch("/api/analytics")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (Array.isArray(data.products)) setProducts(data.products);
+        if (Array.isArray(data.forecastSeries)) setForecastSeries(data.forecastSeries);
+        if (Array.isArray(data.categoryTrends)) setCategoryTrends(data.categoryTrends);
+        if (Array.isArray(data.clvSegments)) setClvSegments(data.clvSegments);
+        if (Array.isArray(data.reorderedProductIds)) setReorderedIds(data.reorderedProductIds);
+        if (Array.isArray(data.sentPromoIds)) setSentPromos(data.sentPromoIds);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleReorder = async (id: string, name: string, quantity: number) => {
+    setReorderedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    try {
+      await fetch("/api/analytics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reorder", productId: id, productName: name, quantity }),
+      });
+    } catch {
+      // Keep optimistic state if offline
+    }
+  };
+
+  const handleSendPromo = async (segmentId: string) => {
+    setSentPromos((prev) => (prev.includes(segmentId) ? prev : [...prev, segmentId]));
+    try {
+      await fetch("/api/analytics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "send_promo", segmentId }),
+      });
+    } catch {
+      // Keep optimistic state if offline
+    }
+  };
+
   const inventoryRows = useMemo(() => {
-    return PRODUCTS.filter((p) =>
+    return products.filter((p) =>
       filterAlertsOnly ? p.stock <= p.reorderThreshold : true
     ).map((p) => {
       const isLow = p.stock <= p.reorderThreshold;
@@ -34,9 +79,9 @@ export default function ManagerDashboardPage() {
       const suggestedQty = Math.max(25, p.forecastDailyDemand * 4 - p.stock);
       return { ...p, isLow, daysCover, suggestedQty };
     });
-  }, [filterAlertsOnly]);
+  }, [products, filterAlertsOnly]);
 
-  const lowStockCount = PRODUCTS.filter(
+  const lowStockCount = products.filter(
     (p) => p.stock <= p.reorderThreshold
   ).length;
 
@@ -50,17 +95,17 @@ export default function ManagerDashboardPage() {
 
   const toX = (idx: number) =>
     padX +
-    (idx / (DEMAND_FORECAST_SERIES.length - 1)) * (chartWidth - padX * 2);
+    (idx / Math.max(1, forecastSeries.length - 1)) * (chartWidth - padX * 2);
   const toY = (val: number) =>
     chartHeight -
     padY -
     ((val - minVal) / (maxVal - minVal)) * (chartHeight - padY * 2);
 
-  const forecastLine = DEMAND_FORECAST_SERIES.map(
+  const forecastLine = forecastSeries.map(
     (pt, idx) => `${toX(idx)},${toY(pt.forecast)}`
   ).join(" ");
 
-  const actualPoints = DEMAND_FORECAST_SERIES.filter(
+  const actualPoints = forecastSeries.filter(
     (pt) => pt.actual !== null
   );
   const actualLine = actualPoints
@@ -68,14 +113,14 @@ export default function ManagerDashboardPage() {
     .join(" ");
 
   const confidenceBand = [
-    ...DEMAND_FORECAST_SERIES.map(
+    ...forecastSeries.map(
       (pt, idx) => `${toX(idx)},${toY(pt.upperBound)}`
     ),
-    ...[...DEMAND_FORECAST_SERIES]
+    ...[...forecastSeries]
       .reverse()
       .map(
         (pt, revIdx) =>
-          `${toX(DEMAND_FORECAST_SERIES.length - 1 - revIdx)},${toY(
+          `${toX(forecastSeries.length - 1 - revIdx)},${toY(
             pt.lowerBound
           )}`
       ),
@@ -229,7 +274,7 @@ export default function ManagerDashboardPage() {
               points={actualLine}
             />
 
-            {DEMAND_FORECAST_SERIES.map((pt, idx) => (
+            {forecastSeries.map((pt, idx) => (
               <g key={pt.day}>
                 <circle
                   cx={toX(idx)}
@@ -261,7 +306,7 @@ export default function ManagerDashboardPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {CATEGORY_TREND_METRICS.map((metric) => (
+          {categoryTrends.map((metric) => (
             <div
               key={metric.category}
               className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5"
@@ -311,7 +356,7 @@ export default function ManagerDashboardPage() {
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
-              All SKUs ({PRODUCTS.length})
+              All SKUs ({products.length})
             </button>
             <button
               type="button"
@@ -387,7 +432,7 @@ export default function ManagerDashboardPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setReorderedIds((prev) => [...prev, row.id])
+                            handleReorder(row.id, row.name, row.suggestedQty)
                           }
                           className="rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700"
                         >
@@ -422,7 +467,7 @@ export default function ManagerDashboardPage() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {CLV_SEGMENTS.map((seg) => {
+          {clvSegments.map((seg) => {
             const sent = sentPromos.includes(seg.id);
             return (
               <div
@@ -479,7 +524,7 @@ export default function ManagerDashboardPage() {
                   type="button"
                   disabled={sent}
                   onClick={() =>
-                    setSentPromos((prev) => [...prev, seg.id])
+                    handleSendPromo(seg.id)
                   }
                   className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
                     sent
