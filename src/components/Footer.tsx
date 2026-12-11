@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { ShoppingBasket } from "lucide-react";
-import { TEAM_MEMBERS } from "@/data/analytics";
 
 export function Footer() {
   return (
     <footer className="mt-16 border-t border-slate-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="grid gap-8 md:grid-cols-2">
           <div>
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white">
@@ -38,35 +37,6 @@ export function Footer() {
                   IoT Smart Basket & Self-Checkout
                 </Link>
               </li>
-              <li>
-                <Link href="/dashboard" className="hover:text-emerald-700">
-                  Manager Trend & CLV Dashboard
-                </Link>
-              </li>
-              <li>
-                <Link href="/about" className="hover:text-emerald-700">
-                  System Architecture & Team
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Project Team
-            </h3>
-            <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
-              {TEAM_MEMBERS.map((member) => (
-                <li
-                  key={member.regNo}
-                  className="flex items-center justify-between rounded-md bg-slate-50 px-2.5 py-1.5"
-                >
-                  <span className="font-semibold text-slate-800">{member.name}</span>
-                  <span className="font-mono text-[11px] text-slate-500">
-                    {member.regNo}
-                  </span>
-                </li>
-              ))}
             </ul>
           </div>
         </div>

@@ -3,9 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
-  Cpu,
-  Info,
   Menu,
   ScanBarcode,
   ShoppingBasket,
@@ -18,13 +15,11 @@ import { useCart } from "@/context/CartContext";
 const NAV_LINKS = [
   { href: "/", label: "Storefront", icon: Store },
   { href: "/smart-basket", label: "Smart Basket IoT", icon: ScanBarcode },
-  { href: "/dashboard", label: "Manager Analytics", icon: BarChart3 },
-  { href: "/about", label: "Architecture & Team", icon: Info },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
-  const { billSummary, setDrawerOpen, telemetry } = useCart();
+  const { billSummary, setDrawerOpen } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -75,12 +70,6 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <div className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 text-xs font-medium text-emerald-800 lg:flex">
-            <Cpu className="h-3.5 w-3.5 text-emerald-600" />
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse-soft" />
-            <span>{telemetry.deviceId}</span>
-          </div>
-
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}

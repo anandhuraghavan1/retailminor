@@ -4,7 +4,6 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  BarChart3,
   CheckCircle2,
   Cpu,
   ScanBarcode,
@@ -87,13 +86,6 @@ export default function HomePage() {
               >
                 <ScanBarcode className="h-4 w-4" />
                 Launch Smart Basket Simulator
-              </Link>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20"
-              >
-                <BarChart3 className="h-4 w-4" />
-                Manager Trend Analytics
               </Link>
             </div>
           </div>
