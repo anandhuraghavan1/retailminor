@@ -2,7 +2,6 @@ import { CategorySection } from "@/components/home/CategorySection";
 import { FinalCta } from "@/components/home/FinalCta";
 import { HeroSection } from "@/components/home/HeroSection";
 import { HowItWorks } from "@/components/home/HowItWorks";
-import { OffersSection } from "@/components/home/OffersSection";
 import { RecommendedProducts } from "@/components/home/RecommendedProducts";
 import { ShopAgainSection } from "@/components/home/ShopAgainSection";
 import { TrendingProducts } from "@/components/home/TrendingProducts";
@@ -18,7 +17,6 @@ export default async function HomePage() {
       <HeroSection />
       <CategorySection categories={data.categories} />
       <RecommendedProducts products={data.recommended} personalized={data.isLoggedIn} />
-      <OffersSection />
       <TrendingProducts items={data.trending} />
       <FrequentlyBoughtTogether combos={data.combos} />
       <ShopAgainSection products={data.purchaseHistory} />

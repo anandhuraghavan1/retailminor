@@ -37,7 +37,9 @@ interface CartContextValue {
     quantity?: number,
     source?: "web" | "smart-basket-scanner"
   ) => void;
-  scanBarcode: (code: string) => { ok: boolean; message: string; product?: Product };
+  scanBarcode: (
+    code: string
+  ) => Promise<{ ok: boolean; message: string; product?: Product }>;
   updateQuantity: (productId: string, quantity: number) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
@@ -300,18 +302,42 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const scanBarcode = useCallback(
-    (code: string) => {
+    async (code: string) => {
       const trimmed = code.trim();
-      const matched = catalog.find(
+      let matched = catalog.find(
         (p) =>
           p.barcode === trimmed ||
           p.id.toLowerCase() === trimmed.toLowerCase()
       );
+
+      if (!matched && trimmed) {
+        try {
+          const res = await fetch(
+            `/api/products?barcode=${encodeURIComponent(trimmed)}`,
+            { cache: "no-store" }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.product) {
+              matched = data.product as Product;
+              setCatalog((prev) =>
+                prev.some((p) => p.id === matched!.id)
+                  ? prev
+                  : [...prev, matched!]
+              );
+            }
+          }
+        } catch {
+          // Ignore network error and fall through to not-found message
+        }
+      }
+
       if (!matched) {
         const msg = `Barcode "${code}" not found in store catalog.`;
         setLastScanMessage(msg);
         return { ok: false, message: msg };
       }
+
       addItem(matched, 1, "smart-basket-scanner");
       return {
         ok: true,

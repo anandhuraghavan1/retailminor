@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, CircleHelp, ListChecks, Receipt, ShieldCheck, ShoppingBasket, Sparkles, Tag, User } from "lucide-react";
+import { ChevronRight, CircleHelp, ListChecks, LogOut, Receipt, ShieldCheck, ShoppingBasket, Sparkles, Tag, User } from "lucide-react";
 import { useBasket } from "@/context/BasketContext";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/hooks/useAuth";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { formatDate } from "@/utils/formatDate";
 
@@ -26,6 +27,7 @@ const MENU = [
 export function ProfileOverview({ trips }: { trips: Trip[] }) {
   const { basketId, savedIds } = useBasket();
   const { billSummary } = useCart();
+  const { user, logout } = useAuth();
   const stats = [
     ["Items in basket", String(billSummary.totalUnits)],
     ["Current bill", formatCurrency(billSummary.grandTotal)],
@@ -41,15 +43,28 @@ export function ProfileOverview({ trips }: { trips: Trip[] }) {
             <User className="h-7 w-7" />
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-extrabold sm:text-3xl">Hello, shopper</h1>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">
+              Hello, {user?.name || "Shopper"}
+            </h1>
             <p className="mt-1 text-sm text-white/70">
-              {basketId ? `Basket ${basketId} is connected` : "You are shopping as a guest. No basket connected."}
+              {user?.email ? `${user.email} · ` : ""}
+              {basketId ? `Basket ${basketId} is connected` : "No smart basket connected yet."}
             </p>
           </div>
-          <Link href={basketId ? "/smart-basket" : "/connect-basket"} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[3px] bg-cream px-6 text-sm font-semibold text-forest hover:bg-white sm:w-auto">
-            <ShoppingBasket className="h-4 w-4" />
-            {basketId ? "View my basket" : "Connect basket"}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link href={basketId ? "/smart-basket" : "/connect-basket"} className="inline-flex h-11 items-center justify-center gap-2 rounded-[3px] bg-cream px-5 text-sm font-semibold text-forest hover:bg-white">
+              <ShoppingBasket className="h-4 w-4" />
+              {basketId ? "View my basket" : "Connect basket"}
+            </Link>
+            <button
+              type="button"
+              onClick={() => logout()}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[3px] border border-white/30 px-4 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              <LogOut className="h-4 w-4" />
+              Sign out
+            </button>
+          </div>
         </div>
         <dl className="grid grid-cols-2 gap-px border-t border-white/15 bg-white/15 sm:grid-cols-4">
           {stats.map(([label, value]) => (

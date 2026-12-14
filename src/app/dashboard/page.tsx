@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   BarChart3,
   CheckCircle2,
+  Database,
   PackageSearch,
+  Receipt,
+  RefreshCw,
   Send,
   ShoppingBasket,
   TrendingUp,
@@ -17,6 +20,7 @@ import {
   DEMAND_FORECAST_SERIES,
 } from "@/services/analyticsService";
 import { PRODUCTS } from "@/services/productService";
+import type { CheckoutReceipt } from "@/types/retail";
 
 export default function ManagerDashboardPage() {
   const [products, setProducts] = useState(PRODUCTS);
@@ -26,21 +30,43 @@ export default function ManagerDashboardPage() {
   const [filterAlertsOnly, setFilterAlertsOnly] = useState(false);
   const [reorderedIds, setReorderedIds] = useState<string[]>([]);
   const [sentPromos, setSentPromos] = useState<string[]>([]);
+  const [dbConnected, setDbConnected] = useState<boolean | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [liveKpis, setLiveKpis] = useState({
+    totalRevenue: 0,
+    totalOrders: 0,
+    activeBaskets: 0,
+    upiSharePercent: 68,
+  });
+  const [recentTransactions, setRecentTransactions] = useState<CheckoutReceipt[]>([]);
+
+  const loadAnalytics = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const res = await fetch("/api/analytics", { cache: "no-store" });
+      const data = res.ok ? await res.json() : null;
+      if (!data) return;
+      if (typeof data.dbConnected === "boolean") setDbConnected(data.dbConnected);
+      if (Array.isArray(data.products)) setProducts(data.products);
+      if (Array.isArray(data.forecastSeries)) setForecastSeries(data.forecastSeries);
+      if (Array.isArray(data.categoryTrends)) setCategoryTrends(data.categoryTrends);
+      if (Array.isArray(data.clvSegments)) setClvSegments(data.clvSegments);
+      if (Array.isArray(data.reorderedProductIds)) setReorderedIds(data.reorderedProductIds);
+      if (Array.isArray(data.sentPromoIds)) setSentPromos(data.sentPromoIds);
+      if (data.liveKpis) setLiveKpis(data.liveKpis);
+      if (Array.isArray(data.recentTransactions)) {
+        setRecentTransactions(data.recentTransactions);
+      }
+    } catch {
+      setDbConnected(false);
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
-    fetch("/api/analytics")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!data) return;
-        if (Array.isArray(data.products)) setProducts(data.products);
-        if (Array.isArray(data.forecastSeries)) setForecastSeries(data.forecastSeries);
-        if (Array.isArray(data.categoryTrends)) setCategoryTrends(data.categoryTrends);
-        if (Array.isArray(data.clvSegments)) setClvSegments(data.clvSegments);
-        if (Array.isArray(data.reorderedProductIds)) setReorderedIds(data.reorderedProductIds);
-        if (Array.isArray(data.sentPromoIds)) setSentPromos(data.sentPromoIds);
-      })
-      .catch(() => {});
-  }, []);
+    loadAnalytics();
+  }, [loadAnalytics]);
 
   const handleReorder = async (id: string, name: string, quantity: number) => {
     setReorderedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -142,19 +168,45 @@ export default function ManagerDashboardPage() {
             Python CLV customer clustering.
           </p>
         </div>
+        <div className="flex items-center gap-2.5">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${
+              dbConnected
+                ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
+                : "bg-amber-50 text-amber-800 ring-amber-200"
+            }`}
+          >
+            <Database className="h-3.5 w-3.5" />
+            {dbConnected === null
+              ? "Connecting DB..."
+              : dbConnected
+              ? "MongoDB Connected"
+              : "Offline Fallback"}
+          </span>
+          <button
+            type="button"
+            onClick={loadAnalytics}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* KPI Row */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Today&apos;s Store Revenue
+            Store Checkout Revenue
           </p>
           <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
-            ₹1,42,860
+            ₹{(142860 + liveKpis.totalRevenue).toLocaleString("en-IN")}
           </p>
           <p className="mt-1 text-xs font-semibold text-emerald-700">
-            +16.4% vs 7-day rolling avg
+            {liveKpis.totalOrders} live MongoDB receipt(s) · ₹
+            {liveKpis.totalRevenue.toLocaleString("en-IN")}
           </p>
         </div>
 
@@ -164,10 +216,10 @@ export default function ManagerDashboardPage() {
           </p>
           <p className="mt-2 flex items-center gap-2 text-2xl font-extrabold text-slate-900 tabular-nums">
             <ShoppingBasket className="h-5 w-5 text-emerald-700" />
-            18 / 24
+            {liveKpis.activeBaskets} Live
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            ESP32 fleet online · Avg 4.2 min checkout saved
+            Linked carts synced via MongoDB
           </p>
         </div>
 
@@ -179,7 +231,7 @@ export default function ManagerDashboardPage() {
             84.6%
           </p>
           <p className="mt-1 text-xs font-semibold text-emerald-700">
-            UPI 68% · Card 32%
+            UPI {liveKpis.upiSharePercent}% · Card {100 - liveKpis.upiSharePercent}%
           </p>
         </div>
 
@@ -549,6 +601,57 @@ export default function ManagerDashboardPage() {
           })}
         </div>
       </section>
+
+      {recentTransactions.length > 0 && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
+          <div className="flex items-center gap-2">
+            <Receipt className="h-5 w-5 text-emerald-700" />
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">
+                Recent Self-Checkout Transactions
+              </h2>
+              <p className="text-xs text-slate-500">
+                Latest receipts persisted to MongoDB from Smart Basket checkouts
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="py-2.5 pr-4">Receipt ID</th>
+                  <th className="py-2.5 px-3">Gate Pass</th>
+                  <th className="py-2.5 px-3">Method</th>
+                  <th className="py-2.5 px-3">Items</th>
+                  <th className="py-2.5 pl-3 text-right">Grand Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {recentTransactions.map((tx) => (
+                  <tr key={tx.receiptId} className="hover:bg-slate-50/80">
+                    <td className="py-2.5 pr-4 font-mono font-semibold text-slate-900">
+                      {tx.receiptId}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-emerald-700">
+                      {tx.gatePassToken}
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-600">
+                      {tx.paymentMethod} ({tx.upiOrCardMasked})
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-600">
+                      {tx.items.reduce((sum, item) => sum + item.quantity, 0)} units
+                    </td>
+                    <td className="py-2.5 pl-3 text-right font-bold tabular-nums text-slate-900">
+                      ₹{tx.grandTotal.toLocaleString("en-IN")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

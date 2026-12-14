@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Bell, Heart, Home, Info, ShoppingBasket, Store, User } from "lucide-react";
+import { Bell, Heart, Home, Info, ScanBarcode, ShoppingBasket, Store, User } from "lucide-react";
+import { CameraScannerModal } from "@/components/basket/CameraScannerModal";
 import { useBasket } from "@/context/BasketContext";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/hooks/useAuth";
 
 const NOTIFICATIONS = [
   {
@@ -29,9 +31,11 @@ const PRIMARY_LINKS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const { billSummary } = useCart();
-  const { savedIds } = useBasket();
+  const { billSummary, scanBarcode, setDrawerOpen } = useCart();
+  const { savedIds, notify } = useBasket();
+  const { isAuthenticated, user, openAuthModal } = useAuth();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const iconOnlyLinks = [
     {
@@ -46,7 +50,6 @@ export function Navbar() {
       icon: Heart,
       count: savedIds.length,
     },
-    { href: "/profile", label: "Profile", icon: User },
     { href: "/about", label: "About Us", icon: Info },
   ];
 
@@ -85,6 +88,16 @@ export function Navbar() {
 
         {/* Right icon-only action dock */}
         <div className="flex items-center gap-0.5 rounded-full border border-line/80 bg-white px-1.5 py-1 shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setScannerOpen(true)}
+            aria-label="Webcam Barcode Reader"
+            title="Webcam Barcode Reader"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-cream hover:text-forest"
+          >
+            <ScanBarcode className="h-4 w-4" />
+          </button>
+
           {iconOnlyLinks.map(({ href, label, icon: Icon, count }) => {
             const active = pathname.startsWith(href);
             return (
@@ -108,6 +121,32 @@ export function Navbar() {
               </Link>
             );
           })}
+
+          {isAuthenticated ? (
+            <Link
+              href="/profile"
+              aria-label={`Profile (${user?.name ?? "Signed in"})`}
+              title={`Signed in as ${user?.name ?? user?.email ?? "Shopper"}`}
+              className={`relative flex h-9 w-9 items-center justify-center rounded-full transition ${
+                pathname.startsWith("/profile")
+                  ? "bg-forest text-white shadow-xs"
+                  : "text-muted hover:bg-cream hover:text-forest"
+              }`}
+            >
+              <User className="h-4 w-4" />
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openAuthModal("login")}
+              aria-label="Sign in"
+              title="Sign in or Register"
+              className="relative flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-cream hover:text-forest"
+            >
+              <User className="h-4 w-4" />
+            </button>
+          )}
 
           <div className="relative">
             <button
@@ -155,6 +194,17 @@ export function Navbar() {
           </div>
         </div>
       </div>
+
+      <CameraScannerModal
+        open={scannerOpen}
+        mode="barcode"
+        onDetected={async (code) => {
+          const res = await scanBarcode(code);
+          notify(res.message);
+          if (res.ok) setDrawerOpen(true);
+        }}
+        onClose={() => setScannerOpen(false)}
+      />
     </header>
   );
 }

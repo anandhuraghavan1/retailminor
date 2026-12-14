@@ -1,19 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { BrowserMultiFormatReader, type IScannerControls } from "@zxing/browser";
 import { Camera, QrCode, ScanBarcode, X } from "lucide-react";
-
-interface BarcodeDetectorResult {
-  rawValue?: string;
-}
-
-interface BarcodeDetectorInstance {
-  detect: (source: HTMLVideoElement) => Promise<BarcodeDetectorResult[]>;
-}
-
-interface BarcodeDetectorConstructor {
-  new (options?: { formats?: string[] }): BarcodeDetectorInstance;
-}
 
 interface CameraScannerModalProps {
   open: boolean;
@@ -33,108 +22,140 @@ export function CameraScannerModal({
   onClose,
 }: CameraScannerModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const controlsRef = useRef<IScannerControls | null>(null);
+  const detectedRef = useRef(false);
+  const onDetectedRef = useRef(onDetected);
+  const onCloseRef = useRef(onClose);
+
+  onDetectedRef.current = onDetected;
+  onCloseRef.current = onClose;
+
   const [error, setError] = useState<string | null>(null);
   const [manualValue, setManualValue] = useState("");
   const [cameraReady, setCameraReady] = useState(false);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>("auto");
+
+  // Enumerate webcams/cameras for the dropdown without restarting the active stream
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+
+    BrowserMultiFormatReader.listVideoInputDevices()
+      .then((list) => {
+        if (active) setDevices(list);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
 
     let cancelled = false;
-    let timerId: number | null = null;
+    detectedRef.current = false;
+    setError(null);
+    setCameraReady(false);
 
-    const stopStream = () => {
-      if (timerId !== null) window.clearInterval(timerId);
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
+    const stopScanner = () => {
+      if (controlsRef.current) {
+        controlsRef.current.stop();
+        controlsRef.current = null;
+      }
+      if (videoRef.current?.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach((t) => t.stop());
+        videoRef.current.srcObject = null;
       }
       setCameraReady(false);
     };
 
-    const startCamera = async () => {
-      setError(null);
+    const handleResult = (rawText?: string) => {
+      if (cancelled || detectedRef.current) return;
+      const code = rawText?.trim();
+      if (!code) return;
+      detectedRef.current = true;
+      stopScanner();
+      onDetectedRef.current(code);
+      onCloseRef.current();
+    };
 
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setError("Camera access is not available in this browser. Enter the code manually below.");
+    const startWebcamReader = async () => {
+      if (!navigator.mediaDevices?.getUserMedia || !videoRef.current) {
+        setError(
+          "Webcam/camera access is unavailable here. Enter the code manually below."
+        );
         return;
       }
 
+      const reader = new BrowserMultiFormatReader(undefined, {
+        delayBetweenScanAttempts: 150,
+        delayBetweenScanSuccess: 500,
+      });
+
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false,
-        });
+        let controls: IScannerControls;
+        if (selectedDeviceId && selectedDeviceId !== "auto") {
+          controls = await reader.decodeFromVideoDevice(
+            selectedDeviceId,
+            videoRef.current,
+            (result) => handleResult(result?.getText())
+          );
+        } else {
+          try {
+            controls = await reader.decodeFromConstraints(
+              {
+                video: { facingMode: { ideal: "environment" } },
+                audio: false,
+              },
+              videoRef.current,
+              (result) => handleResult(result?.getText())
+            );
+          } catch {
+            controls = await reader.decodeFromVideoDevice(
+              undefined,
+              videoRef.current,
+              (result) => handleResult(result?.getText())
+            );
+          }
+        }
 
         if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
+          controls.stop();
           return;
         }
 
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-          setCameraReady(true);
-        }
-
-        const Detector = (
-          window as unknown as { BarcodeDetector?: BarcodeDetectorConstructor }
-        ).BarcodeDetector;
-
-        if (!Detector) {
-          setError(
-            "Live camera detection requires Chrome, Edge, or Android WebView. You can type or paste the code below."
-          );
-          return;
-        }
-
-        const formats =
-          mode === "qr"
-            ? ["qr_code"]
-            : ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "qr_code"];
-
-        const detector = new Detector({ formats });
-
-        timerId = window.setInterval(async () => {
-          if (cancelled || !videoRef.current || videoRef.current.readyState < 2) {
-            return;
-          }
-          try {
-            const results = await detector.detect(videoRef.current);
-            const code = results.find((r) => r.rawValue)?.rawValue?.trim();
-            if (code) {
-              stopStream();
-              onDetected(code);
-              onClose();
-            }
-          } catch {
-            // Ignore transient frame decode errors
-          }
-        }, 350);
+        controlsRef.current = controls;
+        setCameraReady(true);
       } catch {
-        setError("Camera permission denied or no camera found. Enter the code manually below.");
+        if (!cancelled) {
+          setError(
+            "Could not access webcam/camera. Check browser camera permissions or enter the code manually below."
+          );
+        }
       }
     };
 
-    startCamera();
+    startWebcamReader();
 
     return () => {
       cancelled = true;
-      stopStream();
+      stopScanner();
     };
-  }, [open, mode, onDetected, onClose]);
+  }, [open, mode, selectedDeviceId]);
 
   if (!open) return null;
 
   const heading =
-    title ?? (mode === "qr" ? "Scan Basket QR Code" : "Scan Product Barcode");
+    title ?? (mode === "qr" ? "Scan Basket QR Code" : "Webcam Barcode Reader");
   const desc =
     subtitle ??
     (mode === "qr"
-      ? "Point your phone camera at the QR sticker on the smart basket."
-      : "Point your camera at the packet's EAN-13 barcode to add it to your cart.");
+      ? "Hold the basket QR code in front of your webcam or phone camera."
+      : "Hold any product packet barcode 15–25 cm in front of your webcam, aligned horizontally with the green line.");
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs">
@@ -163,21 +184,44 @@ export function CameraScannerModal({
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-3">
+          {devices.length > 1 && (
+            <select
+              value={selectedDeviceId}
+              onChange={(e) => setSelectedDeviceId(e.target.value)}
+              aria-label="Select camera"
+              className="w-full rounded-lg border border-line bg-cream/50 px-3 py-2 text-xs text-ink outline-none focus:border-forest"
+            >
+              <option value="auto">Default Camera (Auto)</option>
+              {devices.map((device, idx) => (
+                <option key={device.deviceId} value={device.deviceId}>
+                  {device.label || `Camera ${idx + 1}`}
+                </option>
+              ))}
+            </select>
+          )}
+
           <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl bg-slate-900">
             <video
               ref={videoRef}
               playsInline
               muted
+              autoPlay
               className="h-full w-full object-cover"
             />
             {!cameraReady && !error && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs text-white/80">
                 <Camera className="h-6 w-6 animate-pulse" />
-                <span>Starting camera...</span>
+                <span>Starting webcam / camera...</span>
               </div>
             )}
-            <div className="pointer-events-none absolute inset-6 rounded-xl border-2 border-dashed border-emerald-400/80" />
+            <div className="pointer-events-none absolute inset-6 rounded-xl border-2 border-dashed border-emerald-400/70" />
+            <div className="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 -translate-y-1/2 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+            {cameraReady && (
+              <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/65 px-3 py-1 text-[10px] font-medium text-emerald-300">
+                Align {mode === "qr" ? "QR code" : "barcode"} with the green line
+              </span>
+            )}
           </div>
 
           {error && (

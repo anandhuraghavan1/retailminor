@@ -11,6 +11,7 @@
     "clear-mock": "node scripts/clear-mock-data.mjs"
   },
   "dependencies": {
+    "@zxing/browser": "^0.2.1",
     "bcryptjs": "^3.0.3",
     "lucide-react": "^0.475.0",
     "mongoose": "^9.13.4",

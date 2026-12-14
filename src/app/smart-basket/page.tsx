@@ -34,6 +34,7 @@ export default function SmartBasketPage() {
     clearCart,
     billSummary,
     recommendations,
+    lastScanMessage,
     telemetry,
     weightMismatchGrams,
     setWeightMismatchGrams,
@@ -68,16 +69,19 @@ export default function SmartBasketPage() {
     setScanLog((prev) => [`[${time}] ${entry}`, ...prev.slice(0, 7)]);
   };
 
-  const handleScanSubmit = (e: React.FormEvent) => {
+  const handleScanSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!barcodeInput.trim()) return;
-    const res = scanBarcode(barcodeInput);
+    if (!barcodeInput.trim()) {
+      setBarcodeCamOpen(true);
+      return;
+    }
+    const res = await scanBarcode(barcodeInput);
     appendLog(res.message);
     if (res.ok) setBarcodeInput("");
   };
 
-  const handleQuickChipScan = (barcode: string) => {
-    const res = scanBarcode(barcode);
+  const handleQuickChipScan = async (barcode: string) => {
+    const res = await scanBarcode(barcode);
     appendLog(res.message);
   };
 
@@ -248,6 +252,12 @@ export default function SmartBasketPage() {
                 Scan Item
               </button>
             </form>
+
+            {lastScanMessage && (
+              <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900 ring-1 ring-emerald-200">
+                {lastScanMessage}
+              </p>
+            )}
 
             <div>
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -546,8 +556,8 @@ export default function SmartBasketPage() {
       <CameraScannerModal
         open={barcodeCamOpen}
         mode="barcode"
-        onDetected={(code) => {
-          const res = scanBarcode(code);
+        onDetected={async (code) => {
+          const res = await scanBarcode(code);
           appendLog(res.message);
         }}
         onClose={() => setBarcodeCamOpen(false)}
