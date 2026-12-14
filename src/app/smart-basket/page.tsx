@@ -229,7 +229,7 @@ export default function SmartBasketPage() {
               </span>
             </div>
 
-            <form onSubmit={handleScanSubmit} className="flex flex-wrap gap-2.5">
+            <form onSubmit={handleScanSubmit} className="flex flex-col gap-2.5 sm:flex-row">
               <input
                 type="text"
                 value={barcodeInput}
@@ -237,20 +237,22 @@ export default function SmartBasketPage() {
                 placeholder="Scan or enter product barcode or SKU"
                 className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-xs text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               />
-              <button
-                type="button"
-                onClick={() => setBarcodeCamOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-700 px-3.5 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
-              >
-                <Camera className="h-4 w-4" />
-                Camera
-              </button>
-              <button
-                type="submit"
-                className="rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800"
-              >
-                Scan Item
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBarcodeCamOpen(true)}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-700 px-3.5 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 sm:flex-none"
+                >
+                  <Camera className="h-4 w-4" />
+                  Camera
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 sm:flex-none"
+                >
+                  Scan Item
+                </button>
+              </div>
             </form>
 
             {lastScanMessage && (

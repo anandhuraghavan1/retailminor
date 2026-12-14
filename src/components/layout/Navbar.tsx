@@ -55,18 +55,18 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-white/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1520px] items-center justify-between gap-3 px-4">
-        <Link href="/" className="group flex items-center gap-2.5 font-display text-lg font-extrabold tracking-tight">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-forest text-white shadow-sm transition group-hover:scale-105">
+      <div className="mx-auto flex h-16 max-w-[1520px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
+        <Link href="/" className="group flex shrink-0 items-center gap-2 font-display text-base font-extrabold tracking-tight sm:gap-2.5 sm:text-lg">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-forest text-white shadow-sm transition group-hover:scale-105 sm:h-9 sm:w-9">
             <ShoppingBasket className="h-4 w-4" />
           </span>
-          <span>
+          <span className="max-[370px]:hidden">
             Retail<span className="text-forest">Miner</span>
           </span>
         </Link>
 
-        {/* Center floating pill navigation for Home & Shop */}
-        <nav className="flex items-center gap-1 rounded-full border border-line/80 bg-cream/70 p-1 shadow-2xs">
+        {/* Center floating pill navigation for Home & Shop (desktop/tablet; MobileNavbar handles mobile) */}
+        <nav className="hidden items-center gap-1 rounded-full border border-line/80 bg-cream/70 p-1 shadow-2xs md:flex">
           {PRIMARY_LINKS.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (
@@ -87,13 +87,13 @@ export function Navbar() {
         </nav>
 
         {/* Right icon-only action dock */}
-        <div className="flex items-center gap-0.5 rounded-full border border-line/80 bg-white px-1.5 py-1 shadow-2xs">
+        <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-line/80 bg-white px-1 py-1 shadow-2xs sm:px-1.5">
           <button
             type="button"
             onClick={() => setScannerOpen(true)}
             aria-label="Webcam Barcode Reader"
             title="Webcam Barcode Reader"
-            className="relative flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-cream hover:text-forest"
+            className="relative flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-cream hover:text-forest sm:h-9 sm:w-9"
           >
             <ScanBarcode className="h-4 w-4" />
           </button>
@@ -106,7 +106,7 @@ export function Navbar() {
                 href={href}
                 aria-label={label}
                 title={label}
-                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition ${
+                className={`relative flex h-8 w-8 items-center justify-center rounded-full transition sm:h-9 sm:w-9 ${
                   active
                     ? "bg-forest text-white shadow-xs"
                     : "text-muted hover:bg-cream hover:text-forest"
@@ -154,7 +154,7 @@ export function Navbar() {
               onClick={() => setNotifOpen((v) => !v)}
               aria-label="Notifications"
               title="Notifications"
-              className={`relative flex h-9 w-9 items-center justify-center rounded-full transition ${
+              className={`relative flex h-8 w-8 items-center justify-center rounded-full transition sm:h-9 sm:w-9 ${
                 notifOpen
                   ? "bg-forest text-white shadow-xs"
                   : "text-muted hover:bg-cream hover:text-forest"
@@ -167,7 +167,7 @@ export function Navbar() {
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 mt-3 w-72 rounded-2xl border border-line bg-white p-3 shadow-xl">
+              <div className="fixed inset-x-3 top-[4.25rem] z-50 rounded-2xl border border-line bg-white p-3 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-72">
                 <div className="mb-2 flex items-center justify-between border-b border-line pb-2">
                   <span className="text-xs font-bold text-ink">Notifications</span>
                   <button

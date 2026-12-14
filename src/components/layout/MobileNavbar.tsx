@@ -15,7 +15,7 @@ const ITEMS = [
 export function MobileNavbar() {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 border-t border-line bg-white sm:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 border-t border-line bg-white md:hidden">
       {ITEMS.map(({ href, label, icon: Icon }) => (
         <Link key={href} href={href} className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium ${pathname === href ? "text-forest" : "text-muted"}`}>
           <Icon className="h-5 w-5" />
