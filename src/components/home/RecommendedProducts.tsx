@@ -12,7 +12,7 @@ export function RecommendedProducts({ products, personalized }: { products: Prod
         text={personalized ? "Intelligent recommendations inspired by your shopping preferences." : "Favourites that shoppers in this store love."}
         icon={<Sparkles className="h-6 w-6 text-gold" />}
       />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5 lg:gap-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
         {products.map((product) => (
           <ShowcaseCard key={product.id} product={product} />
         ))}

@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
   BatteryCharging,
+  Camera,
   CheckCircle2,
   Cpu,
   Minus,
   Plus,
+  QrCode,
   Radio,
   Scale,
   ScanBarcode,
@@ -16,7 +18,9 @@ import {
   Trash2,
   Wifi,
 } from "lucide-react";
+import { useBasket } from "@/context/BasketContext";
 import { useCart } from "@/context/CartContext";
+import { CameraScannerModal } from "@/components/basket/CameraScannerModal";
 import { SelfCheckoutModal } from "@/components/checkout/SelfCheckoutModal";
 
 export default function SmartBasketPage() {
@@ -37,12 +41,23 @@ export default function SmartBasketPage() {
     isWeightVerified,
   } = useCart();
 
+  const { basketId, connectByQrOrId, disconnect } = useBasket();
   const [barcodeInput, setBarcodeInput] = useState("");
   const [scanLog, setScanLog] = useState<string[]>([
     "Smart basket weight sensor calibrated (0.0g tare)",
     "Barcode scanner ready · Connected to RetailMiner",
   ]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [qrPromptOpen, setQrPromptOpen] = useState(false);
+  const [barcodeCamOpen, setBarcodeCamOpen] = useState(false);
+  const [basketCodeInput, setBasketCodeInput] = useState("");
+
+  // Auto-prompt to scan/link a basket QR when opening /smart-basket without a linked basket
+  useEffect(() => {
+    if (!basketId) {
+      setQrPromptOpen(true);
+    }
+  }, [basketId]);
 
   const appendLog = (entry: string) => {
     const time = new Date().toLocaleTimeString([], {
@@ -124,6 +139,75 @@ export default function SmartBasketPage() {
         </div>
       </div>
 
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        {basketId ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-sm">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+              <span className="font-semibold text-slate-900">
+                Linked Basket: <span className="font-mono text-emerald-700">{basketId}</span>
+              </span>
+              <span className="text-xs text-slate-500">
+                (Cart synced to MongoDB)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={disconnect}
+              className="text-xs font-semibold text-slate-500 underline hover:text-slate-900"
+            >
+              Unlink Basket
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <QrCode className="h-5 w-5 text-amber-600" />
+              <div>
+                <p className="text-sm font-bold text-slate-900">
+                  No Smart Basket Linked Yet
+                </p>
+                <p className="text-xs text-slate-500">
+                  Scan the QR code on your physical basket to link it with your phone cart.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setQrPromptOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+              >
+                <QrCode className="h-4 w-4" />
+                Scan Basket QR
+              </button>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!basketCodeInput.trim()) return;
+                  await connectByQrOrId(basketCodeInput.trim());
+                  setBasketCodeInput("");
+                }}
+                className="flex items-center gap-1.5"
+              >
+                <input
+                  value={basketCodeInput}
+                  onChange={(e) => setBasketCodeInput(e.target.value)}
+                  placeholder="Or Basket ID (BSK-104)"
+                  className="w-40 rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-emerald-600"
+                />
+                <button
+                  type="submit"
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Link
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Left: Barcode Scanner + Weight Sensor + Live Scanned List */}
         <div className="lg:col-span-7 space-y-6">
@@ -141,14 +225,22 @@ export default function SmartBasketPage() {
               </span>
             </div>
 
-            <form onSubmit={handleScanSubmit} className="flex gap-2.5">
+            <form onSubmit={handleScanSubmit} className="flex flex-wrap gap-2.5">
               <input
                 type="text"
                 value={barcodeInput}
                 onChange={(e) => setBarcodeInput(e.target.value)}
                 placeholder="Scan or enter product barcode or SKU"
-                className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-xs text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-xs text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
               />
+              <button
+                type="button"
+                onClick={() => setBarcodeCamOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-700 px-3.5 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
+              >
+                <Camera className="h-4 w-4" />
+                Camera
+              </button>
               <button
                 type="submit"
                 className="rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800"
@@ -433,6 +525,32 @@ export default function SmartBasketPage() {
       <SelfCheckoutModal
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
+      />
+
+      <CameraScannerModal
+        open={qrPromptOpen}
+        mode="qr"
+        title="Link Your Smart Basket"
+        subtitle="Scan the QR code on the basket handle to link it with your phone."
+        onDetected={async (code) => {
+          const ok = await connectByQrOrId(code);
+          appendLog(
+            ok
+              ? `Linked Smart Basket ${code} to your account`
+              : `Could not link Smart Basket ${code}`
+          );
+        }}
+        onClose={() => setQrPromptOpen(false)}
+      />
+
+      <CameraScannerModal
+        open={barcodeCamOpen}
+        mode="barcode"
+        onDetected={(code) => {
+          const res = scanBarcode(code);
+          appendLog(res.message);
+        }}
+        onClose={() => setBarcodeCamOpen(false)}
       />
     </div>
   );

@@ -1,100 +1,160 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, ListChecks, Search, ShoppingBasket, User, X } from "lucide-react";
-import { MAIN_NAV } from "@/constants/navigation";
+import { Bell, Heart, Home, Info, ShoppingBasket, Store, User } from "lucide-react";
 import { useBasket } from "@/context/BasketContext";
 import { useCart } from "@/context/CartContext";
-import { useAuth } from "@/hooks/useAuth";
 
-const iconButton = "relative flex h-11 w-11 items-center justify-center rounded-full hover:bg-cream";
-const badge = "absolute right-0.5 top-0.5 min-w-4 rounded-full bg-gold px-1 text-center text-[10px] font-bold text-ink";
+const NOTIFICATIONS = [
+  {
+    id: "n1",
+    title: "Smart Basket Synced",
+    detail: "Weight verification active for your current session.",
+    time: "Just now",
+  },
+  {
+    id: "n2",
+    title: "Fresh Produce Deal",
+    detail: "10% off on organic fruits in Aisle A1.",
+    time: "15m ago",
+  },
+];
+
+const PRIMARY_LINKS = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/products", label: "Shop", icon: Store },
+];
 
 export function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
-  const { billSummary, setDrawerOpen } = useCart();
-  const { savedIds, basketId } = useBasket();
-  const { isAuthenticated, user, openAuthModal } = useAuth();
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const { billSummary } = useCart();
+  const { savedIds } = useBasket();
+  const [notifOpen, setNotifOpen] = useState(false);
 
-  const search = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push(`/products?q=${encodeURIComponent(query.trim())}`);
-    setSearchOpen(false);
-  };
+  const iconOnlyLinks = [
+    {
+      href: "/smart-basket",
+      label: "Basket",
+      icon: ShoppingBasket,
+      count: billSummary.totalUnits,
+    },
+    {
+      href: "/shopping-list",
+      label: "Wishlist",
+      icon: Heart,
+      count: savedIds.length,
+    },
+    { href: "/profile", label: "Profile", icon: User },
+    { href: "/about", label: "About Us", icon: Info },
+  ];
 
   return (
-    <>
-      <div className="bg-forest px-4 py-2 text-center text-xs text-white">
-        Smarter shopping starts here. Scan, shop and skip the queue.{" "}
-        <Link href="/how-it-works" className="inline-flex items-center gap-1 font-semibold text-gold hover:underline">
-          How it works <ArrowRight className="h-3 w-3" />
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-white/80 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1520px] items-center justify-between gap-3 px-4">
+        <Link href="/" className="group flex items-center gap-2.5 font-display text-lg font-extrabold tracking-tight">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-forest text-white shadow-sm transition group-hover:scale-105">
+            <ShoppingBasket className="h-4 w-4" />
+          </span>
+          <span>
+            Retail<span className="text-forest">Miner</span>
+          </span>
         </Link>
-      </div>
-      <header className="sticky top-0 z-40 border-b border-line bg-white">
-        <div className="mx-auto flex h-16 max-w-[1520px] items-center gap-4 px-4">
-          <Link href="/" className="flex items-center gap-2 font-display text-lg font-extrabold">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest text-white">
-              <ShoppingBasket className="h-5 w-5" />
-            </span>
-            RetailMiner
-          </Link>
-          <nav className="hidden flex-1 justify-center gap-6 text-sm font-medium lg:flex">
-            {MAIN_NAV.map((link) => (
-              <Link key={link.href} href={link.href} className={`whitespace-nowrap hover:text-forest ${pathname === link.href ? "text-forest underline underline-offset-8" : "text-muted"}`}>
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-1">
-            <button type="button" onClick={() => setSearchOpen((v) => !v)} className={iconButton} aria-label="Search products">
-              {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
-            </button>
-            {isAuthenticated ? (
+
+        {/* Center floating pill navigation for Home & Shop */}
+        <nav className="flex items-center gap-1 rounded-full border border-line/80 bg-cream/70 p-1 shadow-2xs">
+          {PRIMARY_LINKS.map(({ href, label, icon: Icon }) => {
+            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            return (
               <Link
-                href="/profile"
-                className={`${iconButton} max-sm:hidden`}
-                aria-label={`Profile (${user?.name ?? "Signed in"})`}
-                title={`Signed in as ${user?.name ?? user?.email}`}
+                key={href}
+                href={href}
+                className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition sm:px-4 sm:text-sm ${
+                  active
+                    ? "bg-forest text-white shadow-xs"
+                    : "text-muted hover:bg-white hover:text-ink"
+                }`}
               >
-                <User className="h-5 w-5" />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-500" />
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span>{label}</span>
               </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openAuthModal("login")}
-                className={`${iconButton} max-sm:hidden`}
-                aria-label="Sign in"
-                title="Sign in or create account"
+            );
+          })}
+        </nav>
+
+        {/* Right icon-only action dock */}
+        <div className="flex items-center gap-0.5 rounded-full border border-line/80 bg-white px-1.5 py-1 shadow-2xs">
+          {iconOnlyLinks.map(({ href, label, icon: Icon, count }) => {
+            const active = pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-label={label}
+                title={label}
+                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition ${
+                  active
+                    ? "bg-forest text-white shadow-xs"
+                    : "text-muted hover:bg-cream hover:text-forest"
+                }`}
               >
-                <User className="h-5 w-5" />
-              </button>
-            )}
-            <Link href="/shopping-list" className={iconButton} aria-label="Shopping list">
-              <ListChecks className="h-5 w-5" />
-              {savedIds.length > 0 && <span className={badge}>{savedIds.length}</span>}
-            </Link>
-            <button type="button" onClick={() => setDrawerOpen(true)} className={iconButton} aria-label="Smart basket">
-              <ShoppingBasket className="h-5 w-5" />
-              <span className={badge}>{billSummary.totalUnits}</span>
+                <Icon className="h-4 w-4" />
+                {typeof count === "number" && count > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[9px] font-bold leading-none text-ink ring-2 ring-white">
+                    {count}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setNotifOpen((v) => !v)}
+              aria-label="Notifications"
+              title="Notifications"
+              className={`relative flex h-9 w-9 items-center justify-center rounded-full transition ${
+                notifOpen
+                  ? "bg-forest text-white shadow-xs"
+                  : "text-muted hover:bg-cream hover:text-forest"
+              }`}
+            >
+              <Bell className="h-4 w-4" />
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[9px] font-bold leading-none text-ink ring-2 ring-white">
+                {NOTIFICATIONS.length}
+              </span>
             </button>
-            <Link href="/connect-basket" className="ml-2 hidden whitespace-nowrap rounded-[3px] bg-forest px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink sm:block">
-              {basketId ? "Basket connected" : "Connect basket"}
-            </Link>
+
+            {notifOpen && (
+              <div className="absolute right-0 mt-3 w-72 rounded-2xl border border-line bg-white p-3 shadow-xl">
+                <div className="mb-2 flex items-center justify-between border-b border-line pb-2">
+                  <span className="text-xs font-bold text-ink">Notifications</span>
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen(false)}
+                    className="text-[11px] font-medium text-muted hover:text-forest"
+                  >
+                    Close
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {NOTIFICATIONS.map((item) => (
+                    <div key={item.id} className="rounded-xl bg-cream/60 p-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-ink">{item.title}</p>
+                        <span className="text-[10px] text-muted">{item.time}</span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-muted">{item.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
-        {searchOpen && (
-          <form onSubmit={search} className="mx-auto flex max-w-[1520px] gap-2 px-4 pb-3">
-            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products, brands or barcodes" className="min-w-0 flex-1 rounded-[3px] border border-line bg-cream px-5 py-3 text-sm outline-none focus:border-forest" />
-            <button className="rounded-[3px] bg-forest px-5 text-sm font-semibold text-white">Search</button>
-          </form>
-        )}
-      </header>
-    </>
+      </div>
+    </header>
   );
 }

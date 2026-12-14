@@ -1,15 +1,15 @@
 export const MAIN_NAV = [
   { href: "/", label: "Home" },
-  { href: "/products", label: "Shop Products" },
-  { href: "/categories", label: "Categories" },
-  { href: "/offers", label: "Offers" },
-  { href: "/how-it-works", label: "How It Works" },
+  { href: "/products", label: "Shop" },
+  { href: "/smart-basket", label: "Basket" },
+  { href: "/shopping-list", label: "Wishlist" },
+  { href: "/profile", label: "Profile" },
 ];
 
 export const FOOTER_NAV = [
   {
     title: "Explore",
-    links: [["Home", "/"], ["Products", "/products"], ["Categories", "/categories"], ["Offers", "/offers"]],
+    links: [["Home", "/"], ["Products", "/products"], ["Categories", "/categories"], ["Offers", "/offers"], ["About Us", "/about"]],
   },
   {
     title: "Smart Shopping",

@@ -8,7 +8,7 @@ export function TrendingProducts({ items }: { items: { product: Product; label: 
   return (
     <section className="reveal mx-auto max-w-[1520px] px-4">
       <SectionHeading title="Trending in Your Supermarket" text="Discover what shoppers are loving right now." href="/products" linkLabel="View All Products" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
         {items.map(({ product, label }) => (
           <ShowcaseCard key={product.id} product={product} label={label} />
         ))}

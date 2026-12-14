@@ -19,6 +19,7 @@ import {
 } from "@/lib/recommendations";
 import { TELEMETRY } from "@/services/basketService";
 import { useBasket } from "@/context/BasketContext";
+import { useAuth } from "@/hooks/useAuth";
 import {
   CartItem,
   Product,
@@ -57,7 +58,13 @@ const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "retailminer_smart_basket_v1";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const { sessionId } = useBasket();
+  const { basketId, sessionId } = useBasket();
+  const { user } = useAuth();
+  const cartKey = basketId
+    ? `basket:${basketId}`
+    : user?.email
+    ? `user:${user.email}`
+    : "guest";
   const [catalog, setCatalog] = useState<Product[]>([]);
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -84,38 +91,74 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
-  // Restore local cart items once catalog is available
+  // Restore cart from MongoDB (/api/cart) or localStorage once catalog is available
   useEffect(() => {
-    if (hydrated || catalog.length === 0) return;
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as {
-          id: string;
-          quantity: number;
-          scannedAt: string;
-          source: "web" | "smart-basket-scanner";
-        }[];
-        const restored: CartItem[] = [];
-        for (const entry of parsed) {
-          const prod = catalog.find((p) => p.id === entry.id);
-          if (prod && entry.quantity > 0) {
-            restored.push({
-              product: prod,
-              quantity: entry.quantity,
-              scannedAt: entry.scannedAt,
-              source: entry.source ?? "web",
-            });
+    if (catalog.length === 0) return;
+    let active = true;
+
+    const restoreCart = async () => {
+      try {
+        const res = await fetch(`/api/cart?key=${encodeURIComponent(cartKey)}`);
+        const data = res.ok ? await res.json() : null;
+        if (!active) return;
+
+        const remoteEntries = Array.isArray(data?.items) ? data.items : [];
+        if (remoteEntries.length > 0) {
+          const restored: CartItem[] = [];
+          for (const entry of remoteEntries) {
+            const prod = catalog.find((p) => p.id === entry.id);
+            if (prod && entry.quantity > 0) {
+              restored.push({
+                product: prod,
+                quantity: entry.quantity,
+                scannedAt: entry.scannedAt || new Date().toISOString(),
+                source: entry.source ?? "smart-basket-scanner",
+              });
+            }
           }
+          setItems(restored);
+          setHydrated(true);
+          return;
         }
-        if (restored.length > 0) setItems(restored);
+      } catch {
+        // Fallback to localStorage below
       }
-    } catch {
-      // Ignore invalid local storage state
-    } finally {
-      setHydrated(true);
-    }
-  }, [catalog, hydrated]);
+
+      try {
+        const saved = window.localStorage.getItem(STORAGE_KEY);
+        if (saved && active) {
+          const parsed = JSON.parse(saved) as {
+            id: string;
+            quantity: number;
+            scannedAt: string;
+            source: "web" | "smart-basket-scanner";
+          }[];
+          const restored: CartItem[] = [];
+          for (const entry of parsed) {
+            const prod = catalog.find((p) => p.id === entry.id);
+            if (prod && entry.quantity > 0) {
+              restored.push({
+                product: prod,
+                quantity: entry.quantity,
+                scannedAt: entry.scannedAt,
+                source: entry.source ?? "web",
+              });
+            }
+          }
+          if (restored.length > 0) setItems(restored);
+        }
+      } catch {
+        // Ignore invalid local storage state
+      } finally {
+        if (active) setHydrated(true);
+      }
+    };
+
+    restoreCart();
+    return () => {
+      active = false;
+    };
+  }, [catalog, cartKey]);
 
   // Poll active Smart Basket session from GET http://localhost:5000/api/sessions/:sessionId
   useEffect(() => {
@@ -172,18 +215,34 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
+    const compact = items.map((i) => ({
+      id: i.product.id,
+      quantity: i.quantity,
+      scannedAt: i.scannedAt,
+      source: i.source,
+    }));
+
     try {
-      const compact = items.map((i) => ({
-        id: i.product.id,
-        quantity: i.quantity,
-        scannedAt: i.scannedAt,
-        source: i.source,
-      }));
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
     } catch {
       // Ignore storage quota errors
     }
-  }, [items, hydrated]);
+
+    const timer = window.setTimeout(() => {
+      fetch("/api/cart", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cartKey,
+          basketId: basketId ?? undefined,
+          userEmail: user?.email ?? undefined,
+          items: compact,
+        }),
+      }).catch(() => {});
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [items, hydrated, cartKey, basketId, user?.email]);
 
   // Fetch recommendations from /api/recommendations
   useEffect(() => {
@@ -283,7 +342,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems([]);
     setWeightMismatchGrams(0);
     setLastScanMessage(null);
-  }, []);
+    fetch(`/api/cart?key=${encodeURIComponent(cartKey)}`, {
+      method: "DELETE",
+    }).catch(() => {});
+  }, [cartKey]);
 
   const billSummary = useMemo(() => {
     const base = calculateBillSummary(items);
