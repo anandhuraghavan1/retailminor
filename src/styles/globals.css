@@ -1,18 +1,37 @@
 @import "tailwindcss";
 @import "./animations.css";
 
+/*
+ * ELISA look: wine red, blush and sand, Italiana headings with Poppins text.
+ * The token names (forest, sage, cream, gold) are kept so every page picks up the new palette.
+ */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-italiana), Georgia, serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 
-  --color-forest: #174d36;
-  --color-sage: #a3c585;
-  --color-cream: #f8f9f5;
-  --color-gold: #f4b942;
-  --color-ink: #18251e;
-  --color-muted: #6b7280;
-  --color-line: #e5e7eb;
+  --color-forest: #6b1f24; /* wine: primary */
+  --color-sage: #e8c4c7; /* soft rose: accents on dark */
+  --color-cream: #efe8e8; /* sand: page background */
+  --color-gold: #f6dcdd; /* blush: badges and highlights */
+  --color-ink: #161213;
+  --color-muted: #7d7375;
+  --color-line: #e7e1e1;
+  --color-blush: #fbe9ea;
+  --color-wine-dark: #561a1e;
+
+  /* The site uses emerald for success and accents: map it to the wine scale. */
+  --color-emerald-50: #fbf0f1;
+  --color-emerald-100: #f6dde0;
+  --color-emerald-200: #ecbcc1;
+  --color-emerald-300: #df949b;
+  --color-emerald-400: #c9636d;
+  --color-emerald-500: #a8434d;
+  --color-emerald-600: #8b2e37;
+  --color-emerald-700: #6b1f24;
+  --color-emerald-800: #561a1e;
+  --color-emerald-900: #42141a;
+  --color-emerald-950: #2a0c10;
 }
 
 body {
@@ -22,8 +41,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Italiana has a single weight: keep large headings at 400 so they are never faux-bold. */
 h1,
-h2,
-h3 {
+h2 {
   font-family: var(--font-display);
+  font-weight: 400 !important;
+  letter-spacing: 0.005em;
+}
+
+h3 {
+  font-family: var(--font-sans);
 }

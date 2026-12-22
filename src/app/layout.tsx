@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Italiana, JetBrains_Mono, Poppins } from "next/font/google";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
@@ -11,8 +11,8 @@ import { HideOnRoutes } from "@/components/layout/HideOnRoutes";
 import { CartDrawer } from "@/components/basket/CartDrawer";
 import { FloatingBasket } from "@/components/basket/FloatingBasket";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
+const poppins = Poppins({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--font-poppins" });
+const italiana = Italiana({ subsets: ["latin"], weight: "400", variable: "--font-italiana" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${poppins.variable} ${italiana.variable} ${jetbrainsMono.variable}`}>
       <body className="flex min-h-screen flex-col overflow-x-hidden">
         <AuthProvider>
           <BasketProvider>

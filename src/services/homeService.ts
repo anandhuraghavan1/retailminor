@@ -18,8 +18,14 @@ export async function getHomeData() {
       | "Special Offer",
   }));
 
+  // Biggest discounts first; falls back to the first products when nothing is on offer.
+  const discountOf = (p: (typeof products)[number]) => (p.originalPrice && p.originalPrice > p.price ? 1 - p.price / p.originalPrice : 0);
+  const onOffer = products.filter((p) => discountOf(p) > 0).sort((a, b) => discountOf(b) - discountOf(a));
+  const discounted = (onOffer.length ? onOffer : products).slice(0, 4);
+
   return {
     isLoggedIn: false,
+    discounted,
     categories,
     recommended,
     trending,
