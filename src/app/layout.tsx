@@ -7,6 +7,7 @@ import { BasketProvider } from "@/context/BasketContext";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { MobileNavbar } from "@/components/layout/MobileNavbar";
+import { HideOnRoutes } from "@/components/layout/HideOnRoutes";
 import { CartDrawer } from "@/components/basket/CartDrawer";
 import { FloatingBasket } from "@/components/basket/FloatingBasket";
 
@@ -26,12 +27,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <AuthProvider>
           <BasketProvider>
             <CartProvider>
-              <Navbar />
+              <HideOnRoutes>
+                <Navbar />
+              </HideOnRoutes>
               <CartDrawer />
-              <main className="flex-1 pb-20 md:pb-0">{children}</main>
-              <Footer />
-              <FloatingBasket />
-              <MobileNavbar />
+              <main className="flex-1 pb-20 md:pb-0 has-[.elisa]:pb-0">{children}</main>
+              <HideOnRoutes>
+                <Footer />
+                <FloatingBasket />
+                <MobileNavbar />
+              </HideOnRoutes>
             </CartProvider>
           </BasketProvider>
         </AuthProvider>
