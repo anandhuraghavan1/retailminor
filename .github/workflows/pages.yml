@@ -1,8 +1,8 @@
 name: Deploy to GitHub Pages
 
+# Manual only: the live site runs on Vercel. Pages that need a server (live products,
+# login) cannot be exported as static files, so this build fails until they are made static.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
